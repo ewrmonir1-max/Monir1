@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Premium Ad Reward System</title>
+  <script src='//libtl.com/sdk.js' data-zone='10233884' data-sdk='show_10144078'></script>
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+  <style>
+    :root {
+      --primary: #00c853;
+      --primary-dark: #009624;
+      --secondary: #ff6d00;x'
+      --secondary-dark: #e65100;
+      --blue: #4285f4;
+      --blue-dark: #3367d6;
+      --dark: #121212;
+      --darker: #0a0a0a;
+      --light: #f5f5f5;
+      --gray: #2a2a2a;
+      --card-bg: #1f1f1f;
+      --gold: #ffd700;
+      --red: #f44336;
+      --green: #4caf50;
+      --yellow: #ffc107;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    body {
+      background: linear-gradient(135deg, var(--darker), #1a1a2e);
+      color: var(--light);
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+    
+    body::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: 
+        radial-gradient(circle at 10% 20%, rgba(0, 200, 83, 0.1) 0%, transparent 20%),
+        radial-gradient(circle at 90% 80%, rgba(255, 109, 0, 0.1) 0%, transparent 20%);
+      z-index: -1;
+    }
+    
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: var(--card-bg);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .header {
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      padding: 25px 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .header::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(45deg, 
+        rgba(255,255,255,0.1) 0%,
+        rgba(255,255,255,0) 50%,
+        rgba(255,255,255,0.1) 100%);
+      z-index: 1;
+    }
+    
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      position: relative;
+      z-index: 2;
+    }
+    
+    .developer {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-size: 12px;
+      margin-top: 10px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      z-index: 2;
+      backdrop-filter: blur(5px);
+    }
+    
+    .developer:hover {
+      background: rgba(0, 0, 0, 0.5);
+      transform: translateY(-2px);
+    }
+    
+    .content {
+      padding: 25px;
+    }
+    
+    .user-info {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      padding: 15px;
+      margin-bottom: 20px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      position: relative;
+    }
+    
+    .user-info p {
+      margin: 5px 0;
+      font-size: 14px;
+    }
+    
+    .user-badge {
+      position: absolute;
+      top: -10px;
+      right: 15px;
+      background: var(--gold);
+      color: #000;
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    
+    .admin-badge {
+      position: absolute;
+      top: -10px;
+      left: 15px;
+      background: var(--red);
+      color: white;
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin: 20px 0;
+      text-align: center;
+    }
+    
+    .stat-card {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      padding: 15px 10px;
+      width: 45%;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      position: relative;
+    }
+    
+    .stat-card h3 {
+      font-size: 14px;
+      margin-bottom: 5px;
+      color: #aaa;
+    }
+    
+    .stat-card .value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    
+    .progress-container {
+      margin: 25px 0;
+      text-align: center;
+    }
+    
+    .progress-label {
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+    
+    .progress-bar {
+      height: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      border-radius: 10px;
+      width: 30%;
+      transition: width 0.5s ease;
+    }
+    
+    .buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin: 25px 0;
+    }
+    
+    /* 3D Button Styles */
+    .btn-3d {
+      position: relative;
+      padding: 16px 20px;
+      border: none;
+      border-radius: 15px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+      text-align: center;
+      transition: all 0.2s ease;
+      transform-style: preserve-3d;
+      perspective: 500px;
+      box-shadow: 
+        0 8px 0 var(--primary-dark),
+        0 15px 20px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+      z-index: 1;
+    }
+    
+    .btn-3d::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(45deg, var(--primary), var(--secondary));
+      z-index: -1;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-3d::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, 
+        transparent, 
+        rgba(255, 255, 255, 0.2), 
+        transparent);
+      transition: all 0.5s ease;
+      z-index: -1;
+    }
+    
+    .btn-3d:hover {
+      transform: translateY(4px);
+      box-shadow: 
+        0 4px 0 var(--primary-dark),
+        0 8px 10px rgba(0, 0, 0, 0.3);
+    }
+    
+    .btn-3d:hover::after {
+      left: 100%;
+    }
+    
+    .btn-3d:active {
+      transform: translateY(8px);
+      box-shadow: 
+        0 0 0 var(--primary-dark),
+        0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+    
+    .btn-secondary {
+      box-shadow: 
+        0 8px 0 var(--secondary-dark),
+        0 15px 20px rgba(0, 0, 0, 0.3);
+    }
+    
+    .btn-secondary::before {
+      background: linear-gradient(45deg, var(--secondary), #ff9100);
+    }
+    
+    .btn-blue {
+      box-shadow: 
+        0 8px 0 var(--blue-dark),
+        0 15px 20px rgba(0, 0, 0, 0.3);
+    }
+    
+    .btn-blue::before {
+      background: linear-gradient(45deg, var(--blue), #64b5f6);
+    }
+    
+    .website-section {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      padding: 20px;
+      margin-top: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: center;
+    }
+    
+    .website-section h3 {
+      color: #64b5f6;
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+    
+    .footer {
+      text-align: center;
+      padding: 15px;
+      color: #777;
+      font-size: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .firebase-logo {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 10px;
+      background: rgba(255, 152, 0, 0.1);
+      padding: 4px 8px;
+      border-radius: 4px;
+      color: #ffa726;
+    }
+    
+    .ad-container {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 15px;
+      padding: 20px;
+      margin: 20px 0;
+      text-align: center;
+    }
+    
+    .ad-label {
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 10px;
+    }
+    
+    /* Animation for ad watching */
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    
+    .pulse {
+      animation: pulse 0.5s ease;
+    }
+    
+    .ad-notification {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 15px 30px;
+      border-radius: 10px;
+      z-index: 1000;
+      display: none;
+      font-weight: bold;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+    }
+    
+    /* Tab System */
+    .tabs {
+      display: flex;
+      margin-bottom: 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      padding: 5px;
+    }
+    
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 10px;
+      transition: all 0.3s ease;
+      font-weight: 600;
+    }
+    
+    .tab.active {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .tab-content {
+      display: none;
+    }
+    
+    .tab-content.active {
+      display: block;
+    }
+    
+    /* Withdrawal System */
+    .withdrawal-methods {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    
+    .payment-method {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.3s ease;
+    }
+    
+    .payment-method.active {
+      border-color: var(--primary);
+    }
+    
+    .payment-method img {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 8px;
+    }
+    
+    .payment-method p {
+      font-size: 14px;
+    }
+    
+    .withdrawal-form {
+      margin-top: 20px;
+    }
+    
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 14px;
+      color: #aaa;
+    }
+    
+    .form-group input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: white;
+      font-size: 14px;
+    }
+    
+    /* Referral System */
+    .referral-code {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    
+    .referral-code p {
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    
+    .code {
+      font-size: 18px;
+      font-weight: bold;
+      color: var(--primary);
+      margin-bottom: 15px;
+    }
+    
+    .referral-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    
+    .referral-stat {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+    }
+    
+    .referral-stat h3 {
+      font-size: 14px;
+      color: #aaa;
+      margin-bottom: 5px;
+    }
+    
+    .referral-stat .value {
+      font-size: 20px;
+      font-weight: bold;
+      color: var(--primary);
+    }
+    
+    /* Member List */
+    .member-list {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .member-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    
+    .member-info {
+      display: flex;
+      align-items: center;
+    }
+    
+    .member-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 10px;
+      font-weight: bold;
+    }
+    
+    .member-name {
+      font-weight: 600;
+    }
+    
+    .member-date {
+      font-size: 12px;
+      color: #aaa;
+    }
+    
+    .member-earnings {
+      font-weight: bold;
+      color: var(--primary);
+    }
+    
+    /* Withdrawal History */
+    .withdrawal-history {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .withdrawal-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    
+    .withdrawal-info {
+      flex: 1;
+    }
+    
+    .withdrawal-method {
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    
+    .withdrawal-details {
+      font-size: 12px;
+      color: #aaa;
+    }
+    
+    .withdrawal-amount {
+      font-weight: bold;
+      color: var(--primary);
+      margin-right: 10px;
+    }
+    
+    .withdrawal-status {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    
+    .status-pending {
+      background: rgba(255, 193, 7, 0.2);
+      color: #ffc107;
+    }
+    
+    .status-success {
+      background: rgba(76, 175, 80, 0.2);
+      color: #4caf50;
+    }
+    
+    .status-failed {
+      background: rgba(244, 67, 54, 0.2);
+      color: #f44336;
+    }
+    
+    /* Admin Panel */
+    .admin-panel {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 15px;
+      padding: 20px;
+      margin-top: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .admin-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    
+    .admin-stat {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+    }
+    
+    .admin-stat h3 {
+      font-size: 14px;
+      color: #aaa;
+      margin-bottom: 5px;
+    }
+    
+    .admin-stat .value {
+      font-size: 20px;
+      font-weight: bold;
+      color: var(--primary);
+    }
+    
+    /* Responsive design */
+    @media (max-width: 480px) {
+      .container {
+        border-radius: 15px;
+      }
+      
+      .header {
+        padding: 20px 15px;
+      }
+      
+      .content {
+        padding: 20px;
+      }
+      
+      .withdrawal-methods {
+        grid-template-columns: 1fr;
+      }
+      
+      .admin-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ad-notification" id="ad-notification">Ad completed! +0.50 points added to your account</div>
+  
+  <div class="container">
+    <div class="header">
+      <h1>Premium Ad Reward System</h1>
+      <div class="developer" onclick="window.location.href='https://t.me/TGJOOBBOTOWNER'">Developer by Anonymous 😔</div>
+    </div>
+    
+    <div class="content">
+      <div class="user-info">
+        <div class="user-badge">VIP USER</div>
+        <div class="admin-badge" id="admin-badge" style="display:none;">ADMIN</div>
+        <p>Welcome, <span id="user-name">User123</span></p>
+        <p>User ID: <span id="user-id">#USR-7694</span></p>
+        <p>System Balance: <span id="system-balance">1000.00</span> points</p>
+      </div>
+      
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('dashboard')">Dashboard</div>
+        <div class="tab" onclick="switchTab('withdraw')">Withdraw</div>
+        <div class="tab" onclick="switchTab('referral')">Referral</div>
+        <div class="tab" onclick="switchTab('members')">Members</div>
+        <div class="tab" onclick="switchTab('history')">History</div>
+        <div class="tab" id="admin-tab" style="display:none;" onclick="switchTab('admin')">Admin</div>
+      </div>
+      
+      <!-- Dashboard Tab -->
+      <div class="tab-content active" id="dashboard-tab">
+        <div class="stats">
+          <div class="stat-card">
+            <h3>Watched Ads</h3>
+            <div class="value" id="watched-ads">18</div>
+          </div>
+          <div class="stat-card">
+            <h3>Earned Points</h3>
+            <div class="value" id="earned-points">9.00</div>
+          </div>
+        </div>
+        
+        <div class="progress-container">
+          <div class="progress-label">
+            <span>Progress to Bonus</span>
+            <span id="ads-progress">30%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+        
+        <div class="ad-container">
+          <div class="ad-label">MONETAG INTERSTITIAL AD</div>
+          <div class="buttons">
+            <button class="btn-3d" id="watch-ad-btn" onclick="watchAd()">Watch Ad (+0.50)</button>
+            <button class="btn-3d btn-secondary" id="auto-ad-btn" onclick="startAutoAds()">Auto Show Ads</button>
+            <button class="btn-3d" id="stop-auto-btn" onclick="stopAutoAds()">Stop Auto Ads</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Withdraw Tab -->
+      <div class="tab-content" id="withdraw-tab">
+        <div class="website-section">
+          <h3>Withdraw Your Earnings</h3>
+          <p>Minimum withdrawal: 10.00 points</p>
+          
+          <div class="withdrawal-methods">
+            <div class="payment-method active" onclick="selectPaymentMethod('bkash')">
+              <div class="method-logo">bKash</div>
+              <p>bKash</p>
+            </div>
+            <div class="payment-method" onclick="selectPaymentMethod('nagad')">
+              <div class="method-logo">Nagad</div>
+              <p>Nagad</p>
+            </div>
+            <div class="payment-method" onclick="selectPaymentMethod('rocket')">
+              <div class="method-logo">Rocket</div>
+              <p>Rocket</p>
+            </div>
+            <div class="payment-method" onclick="selectPaymentMethod('flexi')">
+              <div class="method-logo">Flexi</div>
+              <p>Flexi</p>
+            </div>
+          </div>
+          
+          <div class="withdrawal-form">
+            <div class="form-group">
+              <label for="account-number">Account Number</label>
+              <input type="text" id="account-number" placeholder="Enter your account number">
+            </div>
+            <div class="form-group">
+              <label for="withdraw-amount">Amount (Points)</label>
+              <input type="number" id="withdraw-amount" placeholder="Enter amount to withdraw">
+            </div>
+            <button class="btn-3d btn-blue" onclick="processWithdrawal()">Withdraw Now</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Referral Tab -->
+      <div class="tab-content" id="referral-tab">
+        <div class="website-section">
+          <h3>Refer & Earn</h3>
+          <p>Invite friends and earn 20% of their earnings</p>
+          
+          <div class="referral-code">
+            <p>Your Referral Code:</p>
+            <div class="code" id="referral-code">REF-7694</div>
+            <button class="btn-3d" onclick="copyReferralCode()">Copy Code</button>
+          </div>
+          
+          <div class="referral-stats">
+            <div class="referral-stat">
+              <h3>Referred Users</h3>
+              <div class="value" id="referred-users">5</div>
+            </div>
+            <div class="referral-stat">
+              <h3>Referral Earnings</h3>
+              <div class="value" id="referral-earnings">2.50</div>
+            </div>
+          </div>
+          
+          <div class="referral-link">
+            <p>Your Referral Link:</p>
+            <div class="code" id="referral-link">https://example.com/ref/REF-7694</div>
+            <button class="btn-3d btn-secondary" onclick="copyReferralLink()">Copy Link</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Members Tab -->
+      <div class="tab-content" id="members-tab">
+        <div class="website-section">
+          <h3>Your Referred Members</h3>
+          
+          <div class="member-list" id="member-list">
+            <!-- Member items will be dynamically added here -->
+          </div>
+        </div>
+      </div>
+      
+      <!-- Withdrawal History Tab -->
+      <div class="tab-content" id="history-tab">
+        <div class="website-section">
+          <h3>Withdrawal History</h3>
+          
+          <div class="withdrawal-history" id="withdrawal-history">
+            <!-- Withdrawal items will be dynamically added here -->
+          </div>
+        </div>
+      </div>
+      
+      <!-- Admin Tab -->
+      <div class="tab-content" id="admin-tab">
+        <div class="website-section">
+          <h3>Admin Panel</h3>
+          
+          <div class="admin-stats">
+            <div class="admin-stat">
+              <h3>Total Users</h3>
+              <div class="value" id="total-users">150</div>
+            </div>
+            <div class="admin-stat">
+              <h3>Total Withdrawals</h3>
+              <div class="value" id="total-withdrawals">45</div>
+            </div>
+            <div class="admin-stat">
+              <h3>Pending Withdrawals</h3>
+              <div class="value" id="pending-withdrawals">12</div>
+            </div>
+            <div class="admin-stat">
+              <h3>System Balance</h3>
+              <div class="value" id="admin-system-balance">1000.00</div>
+            </div>
+          </div>
+          
+          <div class="admin-panel">
+            <h3>Pending Withdrawal Requests</h3>
+            <div class="withdrawal-history" id="admin-withdrawals">
+              <!-- Admin withdrawal items will be dynamically added here -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="footer">
+      <p>Secured by Firebase • All transactions are protected</p>
+      <div class="firebase-logo">Firebase</div>
+    </div>
+  </div>
+
+  <script>
+    // Firebase configuration
+    const firebaseConfig = {
+      apiKey: "your-api-key",
+      authDomain: "your-project.firebaseapp.com",
+      projectId: "your-project-id",
+      storageBucket: "your-project.appspot.com",
+      messagingSenderId: "123456789",
+      appId: "your-app-id"
+    };
+    
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const auth = firebase.auth();
+    
+    // Constants
+    const POINTS_PER_AD = 0.50;
+    const ADS_FOR_BONUS = 10;
+    const REFERRAL_BONUS_RATE = 0.20; // 20% of referred user's earnings
+    
+    // State variables
+    let watchedAdsCount = 0;
+    let earnedPoints = 0;
+    let autoAdInterval;
+    let userId = null;
+    let referredUsers = 0;
+    let referralEarnings = 0;
+    let selectedPaymentMethod = 'bkash';
+    let isAdmin = false;
+    let systemBalance = 1000.00;
+    
+    // DOM Elements
+    const watchedAdsEl = document.getElementById('watched-ads');
+    const earnedPointsEl = document.getElementById('earned-points');
+    const adsProgressEl = document.getElementById('ads-progress');
+    const progressFillEl = document.getElementById('progress-fill');
+    const adNotificationEl = document.getElementById('ad-notification');
+    const referredUsersEl = document.getElementById('referred-users');
+    const referralEarningsEl = document.getElementById('referral-earnings');
+    const referralCodeEl = document.getElementById('referral-code');
+    const referralLinkEl = document.getElementById('referral-link');
+    const memberListEl = document.getElementById('member-list');
+    const withdrawalHistoryEl = document.getElementById('withdrawal-history');
+    const adminBadgeEl = document.getElementById('admin-badge');
+    const adminTabEl = document.getElementById('admin-tab');
+    const systemBalanceEl = document.getElementById('system-balance');
+    const adminSystemBalanceEl = document.getElementById('admin-system-balance');
+    const totalUsersEl = document.getElementById('total-users');
+    const totalWithdrawalsEl = document.getElementById('total-withdrawals');
+    const pendingWithdrawalsEl = document.getElementById('pending-withdrawals');
+    const adminWithdrawalsEl = document.getElementById('admin-withdrawals');
+    
+    // Initialize the app
+    function initApp() {
+      // Load user data
+      if (localStorage.getItem('watchedAdsCount')) {
+        watchedAdsCount = parseInt(localStorage.getItem('watchedAdsCount'));
+        earnedPoints = parseFloat(localStorage.getItem('earnedPoints'));
+      }
+      
+      // Load referral data
+      if (localStorage.getItem('referredUsers')) {
+        referredUsers = parseInt(localStorage.getItem('referredUsers'));
+        referralEarnings = parseFloat(localStorage.getItem('referralEarnings'));
+      }
+      
+      // Check if user is admin
+      if (localStorage.getItem('isAdmin')) {
+        isAdmin = localStorage.getItem('isAdmin') === 'true';
+      } else {
+        // For demo purposes, randomly assign admin status
+        isAdmin = Math.random() > 0.8;
+        localStorage.setItem('isAdmin', isAdmin);
+      }
+      
+      // Generate user ID if not exists
+      if (!localStorage.getItem('userId')) {
+        const newUserId = 'USR-' + Math.floor(10000 + Math.random() * 90000);
+        localStorage.setItem('userId', newUserId);
+      }
+      
+      userId = localStorage.getItem('userId');
+      document.getElementById('user-id').textContent = `#${userId}`;
+      document.getElementById('user-name').textContent = `User${Math.floor(1000 + Math.random() * 9000)}`;
+      
+      // Set referral code
+      referralCodeEl.textContent = `REF-${userId.split('-')[1]}`;
+      referralLinkEl.textContent = `https://example.com/ref/REF-${userId.split('-')[1]}`;
+      
+      // Show admin features if user is admin
+      if (isAdmin) {
+        adminBadgeEl.style.display = 'block';
+        adminTabEl.style.display = 'flex';
+        loadAdminData();
+      }
+      
+      // Load member list
+      loadMemberList();
+      
+      // Load withdrawal history
+      loadWithdrawalHistory();
+      
+      updateUI();
+    }
+    
+    // Update UI elements
+    function updateUI() {
+      watchedAdsEl.textContent = watchedAdsCount;
+      earnedPointsEl.textContent = earnedPoints.toFixed(2);
+      referredUsersEl.textContent = referredUsers;
+      referralEarningsEl.textContent = referralEarnings.toFixed(2);
+      systemBalanceEl.textContent = systemBalance.toFixed(2);
+      
+      const progress = (watchedAdsCount % ADS_FOR_BONUS) / ADS_FOR_BONUS * 100;
+      adsProgressEl.textContent = `${Math.round(progress)}%`;
+      progressFillEl.style.width = `${progress}%`;
+      
+      // Add animation when points change
+      earnedPointsEl.classList.remove('pulse');
+      void earnedPointsEl.offsetWidth; // Trigger reflow
+      earnedPointsEl.classList.add('pulse');
+    }
+    
+    // Load admin data
+    function loadAdminData() {
+      // Simulate loading admin data
+      adminSystemBalanceEl.textContent = systemBalance.toFixed(2);
+      totalUsersEl.textContent = Math.floor(Math.random() * 200) + 100;
+      totalWithdrawalsEl.textContent = Math.floor(Math.random() * 100) + 20;
+      pendingWithdrawalsEl.textContent = Math.floor(Math.random() * 20) + 5;
+      
+      loadAdminWithdrawals();
+    }
+    
+    // Load admin withdrawals
+    function loadAdminWithdrawals() {
+      // Clear existing list
+      adminWithdrawalsEl.innerHTML = '';
+      
+      // Generate sample pending withdrawals
+      const withdrawals = [
+        { id: 'WD-001', user: 'John Doe', method: 'bKash', account: '017********', amount: 15.00, date: '2023-10-28', status: 'pending' },
+        { id: 'WD-002', user: 'Jane Smith', method: 'Nagad', account: '018********', amount: 20.00, date: '2023-10-27', status: 'pending' },
+        { id: 'WD-003', user: 'Mike Johnson', method: 'Rocket', account: '019********', amount: 12.50, date: '2023-10-26', status: 'pending' }
+      ];
+      
+      // Add withdrawals to the list
+      withdrawals.forEach(withdrawal => {
+        const withdrawalItem = document.createElement('div');
+        withdrawalItem.className = 'withdrawal-item';
+        
+        const withdrawalInfo = document.createElement('div');
+        withdrawalInfo.className = 'withdrawal-info';
+        withdrawalInfo.innerHTML = `
+          <div class="withdrawal-method">${withdrawal.method} - ${withdrawal.user}</div>
+          <div class="withdrawal-details">${withdrawal.account} • ${withdrawal.date}</div>
+        `;
+        
+        const withdrawalAmount = document.createElement('div');
+        withdrawalAmount.className = 'withdrawal-amount';
+        withdrawalAmount.textContent = `${withdrawal.amount.toFixed(2)}`;
+        
+        const withdrawalStatus = document.createElement('div');
+        withdrawalStatus.className = `withdrawal-status status-${withdrawal.status}`;
+        withdrawalStatus.textContent = withdrawal.status.toUpperCase();
+        
+        const actionButtons = document.createElement('div');
+        actionButtons.style.display = 'flex';
+        actionButtons.style.gap = '5px';
+        
+        const approveBtn = document.createElement('button');
+        approveBtn.textContent = 'Approve';
+        approveBtn.style.padding = '5px 10px';
+        approveBtn.style.background = 'var(--green)';
+        approveBtn.style.border = 'none';
+        approveBtn.style.borderRadius = '5px';
+        approveBtn.style.color = 'white';
+        approveBtn.style.cursor = 'pointer';
+        approveBtn.style.fontSize = '12px';
+        approveBtn.onclick = () => updateWithdrawalStatus(withdrawal.id, 'success');
+        
+        const rejectBtn = document.createElement('button');
+        rejectBtn.textContent = 'Reject';
+        rejectBtn.style.padding = '5px 10px';
+        rejectBtn.style.background = 'var(--red)';
+        rejectBtn.style.border = 'none';
+        rejectBtn.style.borderRadius = '5px';
+        rejectBtn.style.color = 'white';
+        rejectBtn.style.cursor = 'pointer';
+        rejectBtn.style.fontSize = '12px';
+        rejectBtn.onclick = () => updateWithdrawalStatus(withdrawal.id, 'failed');
+        
+        actionButtons.appendChild(approveBtn);
+        actionButtons.appendChild(rejectBtn);
+        
+        withdrawalItem.appendChild(withdrawalInfo);
+        withdrawalItem.appendChild(withdrawalAmount);
+        withdrawalItem.appendChild(withdrawalStatus);
+        withdrawalItem.appendChild(actionButtons);
+        
+        adminWithdrawalsEl.appendChild(withdrawalItem);
+      });
+    }
+    
+    // Update withdrawal status (admin function)
+    function updateWithdrawalStatus(withdrawalId, status) {
+      showAdNotification(`Withdrawal ${withdrawalId} ${status === 'success' ? 'approved' : 'rejected'}`);
+      
+      // In a real app, this would update the database
+      // For demo, we'll just reload the admin withdrawals
+      loadAdminWithdrawals();
+    }
+    
+    // Tab switching
+    function switchTab(tabName) {
+      // Hide all tabs
+      document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      
+      // Remove active class from all tabs
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      
+      // Show selected tab
+      document.getElementById(`${tabName}-tab`).classList.add('active');
+      
+      // Add active class to clicked tab
+      event.target.classList.add('active');
+      
+      // If admin tab, refresh data
+      if (tabName === 'admin' && isAdmin) {
+        loadAdminData();
+      }
+    }
+    
+    // Payment method selection
+    function selectPaymentMethod(method) {
+      selectedPaymentMethod = method;
+      
+      // Remove active class from all payment methods
+      document.querySelectorAll('.payment-method').forEach(method => {
+        method.classList.remove('active');
+      });
+      
+      // Add active class to selected method
+      event.target.classList.add('active');
+    }
+    
+    // Process withdrawal
+    function processWithdrawal() {
+      const accountNumber = document.getElementById('account-number').value;
+      const amount = parseFloat(document.getElementById('withdraw-amount').value);
+      
+      if (!accountNumber) {
+        showAdNotification("Please enter your account number");
+        return;
+      }
+      
+      if (!amount || amount < 10) {
+        showAdNotification("Minimum withdrawal amount is 10.00 points");
+        return;
+      }
+      
+      if (amount > earnedPoints) {
+        showAdNotification("Insufficient balance for withdrawal");
+        return;
+      }
+      
+      if (amount > systemBalance) {
+        showAdNotification("System balance is insufficient for this withdrawal");
+        return;
+      }
+      
+      // Process withdrawal
+      earnedPoints -= amount;
+      systemBalance -= amount;
+      localStorage.setItem('earnedPoints', earnedPoints);
+      
+      // Add to withdrawal history
+      addToWithdrawalHistory(selectedPaymentMethod, accountNumber, amount);
+      
+      showAdNotification(`Withdrawal request for ${amount.toFixed(2)} points to ${selectedPaymentMethod} submitted`);
+      
+      // Reset form
+      document.getElementById('account-number').value = '';
+      document.getElementById('withdraw-amount').value = '';
+      
+      updateUI();
+    }
+    
+    // Add to withdrawal history
+    function addToWithdrawalHistory(method, account, amount) {
+      const withdrawalId = 'WD-' + Math.floor(1000 + Math.random() * 9000);
+      const date = new Date().toISOString().split('T')[0];
+      const status = 'pending';
+      
+      // Get existing history
+      let withdrawalHistory = [];
+      if (localStorage.getItem('withdrawalHistory')) {
+        withdrawalHistory = JSON.parse(localStorage.getItem('withdrawalHistory'));
+      }
+      
+      // Add new withdrawal
+      withdrawalHistory.unshift({
+        id: withdrawalId,
+        method: method,
+        account: account,
+        amount: amount,
+        date: date,
+        status: status
+      });
+      
+      // Save to localStorage
+      localStorage.setItem('withdrawalHistory', JSON.stringify(withdrawalHistory));
+      
+      // Reload withdrawal history
+      loadWithdrawalHistory();
+    }
+    
+    // Load withdrawal history
+    function loadWithdrawalHistory() {
+      // Clear existing list
+      withdrawalHistoryEl.innerHTML = '';
+      
+      // Get withdrawal history
+      let withdrawalHistory = [];
+      if (localStorage.getItem('withdrawalHistory')) {
+        withdrawalHistory = JSON.parse(localStorage.getItem('withdrawalHistory'));
+      }
+      
+      // If no history, show message
+      if (withdrawalHistory.length === 0) {
+        withdrawalHistoryEl.innerHTML = '<p style="text-align:center; color:#aaa;">No withdrawal history</p>';
+        return;
+      }
+      
+      // Add withdrawals to the list
+      withdrawalHistory.forEach(withdrawal => {
+        const withdrawalItem = document.createElement('div');
+        withdrawalItem.className = 'withdrawal-item';
+        
+        const withdrawalInfo = document.createElement('div');
+        withdrawalInfo.className = 'withdrawal-info';
+        withdrawalInfo.innerHTML = `
+          <div class="withdrawal-method">${withdrawal.method}</div>
+          <div class="withdrawal-details">${withdrawal.account} • ${withdrawal.date}</div>
+        `;
+        
+        const withdrawalAmount = document.createElement('div');
+        withdrawalAmount.className = 'withdrawal-amount';
+        withdrawalAmount.textContent = `${withdrawal.amount.toFixed(2)}`;
+        
+        const withdrawalStatus = document.createElement('div');
+        withdrawalStatus.className = `withdrawal-status status-${withdrawal.status}`;
+        withdrawalStatus.textContent = withdrawal.status.toUpperCase();
+        
+        withdrawalItem.appendChild(withdrawalInfo);
+        withdrawalItem.appendChild(withdrawalAmount);
+        withdrawalItem.appendChild(withdrawalStatus);
+        
+        withdrawalHistoryEl.appendChild(withdrawalItem);
+      });
+    }
+    
+    // Copy referral code
+    function copyReferralCode() {
+      const code = referralCodeEl.textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        showAdNotification("Referral code copied to clipboard");
+      });
+    }
+    
+    // Copy referral link
+    function copyReferralLink() {
+      const link = referralLinkEl.textContent;
+      navigator.clipboard.writeText(link).then(() => {
+        showAdNotification("Referral link copied to clipboard");
+      });
+    }
+    
+    // Load member list
+    function loadMemberList() {
+      // Clear existing list
+      memberListEl.innerHTML = '';
+      
+      // Generate sample members
+      const members = [
+        { name: 'John Doe', date: '2023-10-15', earnings: 1.20 },
+        { name: 'Jane Smith', date: '2023-10-18', earnings: 0.80 },
+        { name: 'Mike Johnson', date: '2023-10-20', earnings: 0.50 },
+        { name: 'Sarah Williams', date: '2023-10-22', earnings: 0.30 },
+        { name: 'David Brown', date: '2023-10-25', earnings: 0.20 }
+      ];
+      
+      // Add members to the list
+      members.forEach(member => {
+        const memberItem = document.createElement('div');
+        memberItem.className = 'member-item';
+        
+        const memberInfo = document.createElement('div');
+        memberInfo.className = 'member-info';
+        
+        const memberAvatar = document.createElement('div');
+        memberAvatar.className = 'member-avatar';
+        memberAvatar.textContent = member.name.charAt(0);
+        
+        const memberDetails = document.createElement('div');
+        memberDetails.innerHTML = `
+          <div class="member-name">${member.name}</div>
+          <div class="member-date">Joined: ${member.date}</div>
+        `;
+        
+        memberInfo.appendChild(memberAvatar);
+        memberInfo.appendChild(memberDetails);
+        
+        const memberEarnings = document.createElement('div');
+        memberEarnings.className = 'member-earnings';
+        memberEarnings.textContent = `+${member.earnings.toFixed(2)}`;
+        
+        memberItem.appendChild(memberInfo);
+        memberItem.appendChild(memberEarnings);
+        
+        memberListEl.appendChild(memberItem);
+      });
+    }
+    
+    // Watch ad function using Monetag
+    function watchAd() {
+      // Show ad notification
+      showAdNotification("Loading ad... Please wait");
+      
+      // Show Monetag ad
+      if (typeof show_10144078 === 'function') {
+        show_10144078().then(() => {
+          // Ad shown successfully
+          processAdReward();
+        }).catch(error => {
+          console.error("Ad error:", error);
+          showAdNotification("Failed to show ad. Please try again.");
+        });
+      } else {
+        // Fallback to simulated ad
+        setTimeout(() => {
+          processAdReward();
+        }, 2000);
+      }
+    }
+    
+    // Process ad reward
+    function processAdReward() {
+      watchedAdsCount++;
+      earnedPoints += POINTS_PER_AD;
+      systemBalance -= POINTS_PER_AD;
+      
+      // Every 10 ads, give bonus points
+      if (watchedAdsCount % ADS_FOR_BONUS === 0) {
+        earnedPoints += 1.00; // Bonus point
+        systemBalance -= 1.00;
+      }
+      
+      // Save data
+      localStorage.setItem('watchedAdsCount', watchedAdsCount);
+      localStorage.setItem('earnedPoints', earnedPoints);
+      
+      updateUI();
+      
+      // Show success notification
+      showAdNotification(`Ad completed! +${POINTS_PER_AD.toFixed(2)} points added to your account`);
+    }
+    
+    // Auto show ads
+    function startAutoAds() {
+      autoAdInterval = setInterval(watchAd, 30000); // Auto show ad every 30 seconds
+      document.getElementById('auto-ad-btn').textContent = "Auto Ads Running...";
+      showAdNotification("Auto ads started. Ads will play every 30 seconds.");
+    }
+    
+    function stopAutoAds() {
+      clearInterval(autoAdInterval);
+      document.getElementById('auto-ad-btn').textContent = "Auto Show Ads";
+      showAdNotification("Auto ads stopped.");
+    }
+    
+    // Show ad notification
+    function showAdNotification(message) {
+      adNotificationEl.textContent = message;
+      adNotificationEl.style.display = 'block';
+      
+      setTimeout(() => {
+        adNotificationEl.style.display = 'none';
+      }, 3000);
+    }
+    
+    // Initialize app on load
+    window.onload = initApp;
+  </script>
+</body>
+</html>
